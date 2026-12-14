@@ -29,6 +29,10 @@
   };
 @endphp
 
+@push('head')
+  <script src="/js/wishers-granters-donors.js?v={{ @filemtime(public_path('js/wishers-granters-donors.js')) }}" defer></script>
+@endpush
+
 @section('content')
 <main class="flex-1 bg-background-light dark:bg-background-dark">
   <section class="container mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
@@ -99,20 +103,4 @@
     </div>
   </section>
 </main>
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const form = document.getElementById('wishers-search-form');
-    const input = document.getElementById('wishers-search-input');
-
-    if (!form || !input) {
-      return;
-    }
-
-    input.addEventListener('search', () => {
-      if (input.value.trim() === '') {
-        window.location.href = form.dataset.resetUrl;
-      }
-    });
-  });
-</script>
 @endsection

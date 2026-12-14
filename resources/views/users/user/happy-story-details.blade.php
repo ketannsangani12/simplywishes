@@ -36,6 +36,10 @@
 @section('og_description', \Illuminate\Support\Str::limit(strip_tags((string) $story->story_text) ?: 'Read this happy story on Simply Wishes.', 200))
 @section('og_image', $ogImageUrl)
 
+@push('head')
+  <script src="/js/happy-story-details.js?v={{ @filemtime(public_path('js/happy-story-details.js')) }}" defer></script>
+@endpush
+
 @section('content')
 <main class="flex-1 bg-gradient-to-b from-white via-white to-slate-50 dark:from-background-dark dark:via-background-dark dark:to-background-dark">
   <section class="container mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -66,7 +70,7 @@
               <span class="material-icons !text-base">arrow_back</span>
               Back
             </a>
-            <button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-slate-700 shadow-sm ring-1 ring-border-light hover:bg-slate-50 transition js-activity {{ in_array($story->hs_id, $likedStoryIds ?? [], true) ? 'ring-2 ring-rose-400/70 text-rose-500 is-active' : '' }}" data-activity="like" data-happy-story-id="{{ $story->hs_id }}" aria-label="Like happy story" type="button">
+            <button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-slate-700 shadow-sm ring-1 ring-border-light hover:bg-slate-50 transition js-activity {{ in_array($story->hs_id, $likedStoryIds ?? [], true) ? 'ring-2 ring-rose-400/70 text-rose-500 is-active' : '' }}" data-activity-store-url="{{ route('activities.store') }}" data-activity-destroy-url="{{ route('activities.destroy') }}" data-activity="like" data-happy-story-id="{{ $story->hs_id }}" aria-label="Like happy story" type="button">
               <span class="material-icons !text-base {{ in_array($story->hs_id, $likedStoryIds ?? [], true) ? 'text-rose-500' : '' }}">{{ in_array($story->hs_id, $likedStoryIds ?? [], true) ? 'favorite' : 'favorite_border' }}</span>
               <span>Like</span>
               <span class="font-semibold" data-like-count>{{ $storyLikeCount ?? 0 }}</span>
@@ -231,7 +235,7 @@
                           <p class="mt-2 whitespace-pre-line text-sm leading-6 text-text-light dark:text-text-dark">{{ $comment->comment }}</p>
 
                           @if((int) $comment->user_id === (int) auth()->id())
-                            <form id="story-edit-{{ $comment->id }}" action="{{ route('happy.stories.comments.update', [$story->hs_id, $comment->id]) }}" method="POST" class="mt-4 hidden js-edit-form space-y-3 rounded-lg bg-slate-50 p-3">
+                            <form id="story-edit-{{ $comment->id }}" action="{{ route('happy.stories.comments.update', [$story->hs_id, $comment->id]) }}" method="POST" class="mt-4 {{ old('edit_comment_id') == $comment->id ? '' : 'hidden' }} js-edit-form space-y-3 rounded-lg bg-slate-50 p-3">
                               @csrf
                               @method('PUT')
                               <textarea name="comment" rows="3" class="w-full rounded-lg border border-border-light bg-white px-4 py-3 text-sm text-text-light focus:border-primary focus:ring-2 focus:ring-primary/60">{{ old('edit_comment_id') == $comment->id ? old('comment') : $comment->comment }}</textarea>
@@ -270,7 +274,7 @@
                             </div>
                           </div>
 
-                          <form id="story-reply-{{ $comment->id }}" action="{{ route('happy.stories.comments.store', $story->hs_id) }}" method="POST" class="mt-4 hidden js-reply-form space-y-3 rounded-lg bg-slate-50 p-3">
+                          <form id="story-reply-{{ $comment->id }}" action="{{ route('happy.stories.comments.store', $story->hs_id) }}" method="POST" class="mt-4 {{ old('parent_id') == $comment->id ? '' : 'hidden' }} js-reply-form space-y-3 rounded-lg bg-slate-50 p-3">
                             @csrf
                             <input type="hidden" name="parent_id" value="{{ $comment->id }}" />
                             <textarea name="comment" rows="2" class="w-full rounded-lg border border-border-light bg-white px-4 py-3 text-sm text-text-light focus:border-primary focus:ring-2 focus:ring-primary/60" placeholder="Write a reply...">{{ old('parent_id') == $comment->id ? old('comment') : '' }}</textarea>
@@ -322,7 +326,7 @@
                                       <p class="mt-2 whitespace-pre-line text-sm leading-6 text-text-light dark:text-text-dark">{{ $reply->comment }}</p>
 
                                       @if((int) $reply->user_id === (int) auth()->id())
-                                        <form id="story-edit-{{ $reply->id }}" action="{{ route('happy.stories.comments.update', [$story->hs_id, $reply->id]) }}" method="POST" class="mt-3 hidden js-edit-form space-y-3 rounded-lg bg-slate-50 p-3">
+                                        <form id="story-edit-{{ $reply->id }}" action="{{ route('happy.stories.comments.update', [$story->hs_id, $reply->id]) }}" method="POST" class="mt-3 {{ old('edit_comment_id') == $reply->id ? '' : 'hidden' }} js-edit-form space-y-3 rounded-lg bg-slate-50 p-3">
                                           @csrf
                                           @method('PUT')
                                           <textarea name="comment" rows="3" class="w-full rounded-lg border border-border-light bg-white px-4 py-3 text-sm text-text-light focus:border-primary focus:ring-2 focus:ring-primary/60">{{ old('edit_comment_id') == $reply->id ? old('comment') : $reply->comment }}</textarea>
@@ -377,162 +381,4 @@
     </div>
   </section>
 </main>
-
-<script>
-  document.addEventListener('DOMContentLoaded', function () {
-    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-
-    document.querySelectorAll('.js-activity').forEach((button) => {
-      button.addEventListener('click', async () => {
-        const happyStoryId = button.getAttribute('data-happy-story-id');
-        const type = button.getAttribute('data-activity');
-        if (!happyStoryId || !type) return;
-
-        try {
-          const isActive = button.classList.contains('is-active');
-          const endpoint = isActive ? '{{ route('activities.destroy') }}' : '{{ route('activities.store') }}';
-          const method = isActive ? 'DELETE' : 'POST';
-          const res = await fetch(endpoint, {
-            method,
-            headers: {
-              'Content-Type': 'application/json',
-              'X-CSRF-TOKEN': token || '',
-              'Accept': 'application/json',
-            },
-            body: JSON.stringify({ happy_story_id: happyStoryId, type }),
-          });
-
-            if (res.ok) {
-              const icon = button.querySelector('.material-icons');
-              const count = button.querySelector('[data-like-count]');
-              const currentCount = Number.parseInt(count?.textContent || '0', 10);
-              button.classList.toggle('is-active', !isActive);
-              button.classList.toggle('ring-2', !isActive);
-              button.classList.toggle('ring-rose-400/70', !isActive);
-              button.classList.toggle('text-rose-500', !isActive);
-              if (icon) {
-                icon.classList.toggle('text-rose-500', !isActive);
-                icon.textContent = isActive ? 'favorite_border' : 'favorite';
-              }
-              if (count) {
-                count.textContent = String(isActive ? Math.max(0, currentCount - 1) : currentCount + 1);
-              }
-            }
-        } catch (e) {
-          // ignore client-side errors
-        }
-      });
-    });
-
-    const closeShareMenus = () => {
-      document.querySelectorAll('.share-menu').forEach((menu) => menu.classList.add('hidden'));
-    };
-
-    document.querySelectorAll('.js-share-btn').forEach((button) => {
-      button.addEventListener('click', (event) => {
-        event.stopPropagation();
-        const menu = button.parentElement?.querySelector('.share-menu');
-        if (!menu) return;
-        const isHidden = menu.classList.contains('hidden');
-        closeShareMenus();
-        if (isHidden) {
-          menu.classList.remove('hidden');
-        }
-      });
-    });
-
-    document.querySelectorAll('.share-menu [data-share-channel]').forEach((item) => {
-      item.addEventListener('click', async (event) => {
-        event.stopPropagation();
-        const channel = item.getAttribute('data-share-channel');
-        const wrapper = item.closest('.share-menu')?.parentElement;
-        const shareBtn = wrapper?.querySelector('.js-share-btn');
-        const storyId = shareBtn?.getAttribute('data-happy-story-id');
-        const storyTitle = shareBtn?.getAttribute('data-happy-story-title') || 'Happy Story';
-        if (!storyId) return;
-        const url = `${window.location.origin}/happy-stories/${storyId}`;
-        const encodedUrl = encodeURIComponent(url);
-        const encodedText = encodeURIComponent(`Check out this happy story: ${storyTitle}`);
-
-        if (channel === 'facebook') {
-          window.SimplyShare.facebook(url);
-        } else if (channel === 'twitter') {
-          window.open(`https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedText}`, '_blank', 'noopener,noreferrer');
-        } else if (channel === 'instagram') {
-          try {
-            await navigator.clipboard.writeText(url);
-            alert('Link copied. Paste it in Instagram.');
-          } catch (e) {
-            window.prompt('Copy this link:', url);
-          }
-        }
-
-        closeShareMenus();
-      });
-    });
-
-    document.addEventListener('click', () => closeShareMenus());
-
-    document.querySelectorAll('.js-edit-toggle').forEach((button) => {
-      button.addEventListener('click', () => {
-        const target = document.getElementById(button.getAttribute('data-edit-target'));
-        if (!target) return;
-        target.classList.toggle('hidden');
-      });
-    });
-
-    document.querySelectorAll('.js-edit-cancel').forEach((button) => {
-      button.addEventListener('click', () => {
-        button.closest('.js-edit-form')?.classList.add('hidden');
-      });
-    });
-
-    document.querySelectorAll('.js-reply-toggle').forEach((button) => {
-      button.addEventListener('click', () => {
-        const target = document.getElementById(button.getAttribute('data-reply-target'));
-        if (!target) return;
-        target.classList.toggle('hidden');
-      });
-    });
-
-    document.querySelectorAll('.js-reply-cancel').forEach((button) => {
-      button.addEventListener('click', () => {
-        button.closest('.js-reply-form')?.classList.add('hidden');
-      });
-    });
-
-    document.querySelectorAll('.js-comment-report-form').forEach((form) => {
-      form.addEventListener('submit', (event) => {
-        const confirmed = window.confirm("Are you sure you want to report this comment?\n\nReporting this comment will hide this and any other comments from this author as well as the author's profile from you and will trigger a full review by SimplyWishes.");
-        if (!confirmed) {
-          event.preventDefault();
-        }
-      });
-    });
-
-    document.querySelectorAll('.js-content-report-form').forEach((form) => {
-      form.addEventListener('submit', (event) => {
-        const reported = form.dataset.reported === 'true';
-        if (reported) {
-          event.preventDefault();
-          return;
-        }
-
-        const label = form.dataset.reportLabel || 'content';
-        const confirmed = window.confirm(`Are you sure you want to report this ${label}?`);
-        if (!confirmed) {
-          event.preventDefault();
-        }
-      });
-    });
-
-    @if(old('edit_comment_id'))
-      document.getElementById('story-edit-{{ old('edit_comment_id') }}')?.classList.remove('hidden');
-    @endif
-
-    @if(old('parent_id'))
-      document.getElementById('story-reply-{{ old('parent_id') }}')?.classList.remove('hidden');
-    @endif
-  });
-</script>
 @endsection

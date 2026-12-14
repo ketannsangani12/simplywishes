@@ -23,6 +23,10 @@
   };
 @endphp
 
+@push('head')
+  <script src="/js/happy-stories.js?v={{ @filemtime(public_path('js/happy-stories.js')) }}" defer></script>
+@endpush
+
 @section('content')
 <main class="flex-1 bg-background-light dark:bg-background-dark">
   <section class="border-b border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark">
@@ -93,7 +97,7 @@
               <div class="flex items-center justify-between gap-4 text-sm text-text-muted-light dark:text-text-muted-dark mt-auto pt-1">
                 <div class="flex items-center gap-4">
                   @auth
-                    <button class="inline-flex items-center gap-1 js-story-like {{ in_array($story->hs_id, $likedStoryIds ?? [], true) ? 'text-rose-500 is-active' : 'hover:text-rose-500' }}" data-activity="like" data-happy-story-id="{{ $story->hs_id }}" aria-label="Like story" type="button">
+                    <button class="inline-flex items-center gap-1 js-story-like {{ in_array($story->hs_id, $likedStoryIds ?? [], true) ? 'text-rose-500 is-active' : 'hover:text-rose-500' }}" data-activity-store-url="{{ route('activities.store') }}" data-activity-destroy-url="{{ route('activities.destroy') }}" data-activity="like" data-happy-story-id="{{ $story->hs_id }}" aria-label="Like story" type="button">
                       <span class="material-symbols-outlined text-base">{{ in_array($story->hs_id, $likedStoryIds ?? [], true) ? 'favorite' : 'favorite_border' }}</span>
                       <span data-like-count>{{ $storyLikeCounts[$story->hs_id] ?? 0 }}</span>
                     </button>
@@ -133,50 +137,4 @@
     @endif
   </section>
 </main>
-
-<script>
-  document.addEventListener('DOMContentLoaded', function () {
-    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-
-    document.querySelectorAll('.js-story-like').forEach((button) => {
-      button.addEventListener('click', async () => {
-        const happyStoryId = button.getAttribute('data-happy-story-id');
-        if (!happyStoryId) return;
-
-        try {
-          const isActive = button.classList.contains('is-active');
-          const endpoint = isActive ? '{{ route('activities.destroy') }}' : '{{ route('activities.store') }}';
-          const method = isActive ? 'DELETE' : 'POST';
-          const res = await fetch(endpoint, {
-            method,
-            headers: {
-              'Content-Type': 'application/json',
-              'X-CSRF-TOKEN': token || '',
-              'Accept': 'application/json',
-            },
-            body: JSON.stringify({ happy_story_id: happyStoryId, type: 'like' }),
-          });
-
-          if (res.ok) {
-            const icon = button.querySelector('.material-symbols-outlined');
-            const count = button.querySelector('[data-like-count]');
-            const currentCount = Number.parseInt(count?.textContent || '0', 10);
-
-            button.classList.toggle('is-active', !isActive);
-            button.classList.toggle('text-rose-500', !isActive);
-            button.classList.toggle('hover:text-rose-500', isActive);
-            if (icon) {
-              icon.textContent = isActive ? 'favorite_border' : 'favorite';
-            }
-            if (count) {
-              count.textContent = String(isActive ? Math.max(0, currentCount - 1) : currentCount + 1);
-            }
-          }
-        } catch (e) {
-          // ignore client-side errors
-        }
-      });
-    });
-  });
-</script>
 @endsection

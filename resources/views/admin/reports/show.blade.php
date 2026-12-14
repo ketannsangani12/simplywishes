@@ -69,13 +69,13 @@
   @if ((int) $report->status === 0)
     <div class="flex items-center gap-3">
       @if ($resolved['model'])
-        <form method="post" action="{{ route('admin.reports.content.destroy', $report) }}" onsubmit="return confirm('Delete this {{ strtolower($resolved['label']) }} and all its related data? This cannot be undone.')">
+        <form method="post" action="{{ route('admin.reports.content.destroy', $report) }}" data-confirm-message="Delete this {{ strtolower($resolved['label']) }} and all its related data? This cannot be undone.">
           @csrf
           @method('DELETE')
           <button class="px-5 py-2.5 bg-red-600 text-white text-sm font-semibold rounded-md hover:bg-red-700 transition-colors" type="submit">Delete Content</button>
         </form>
       @endif
-      <form method="post" action="{{ route('admin.reports.dismiss', $report) }}" onsubmit="return confirm('Dismiss this report and keep the content? It will no longer be marked as reported.')">
+      <form method="post" action="{{ route('admin.reports.dismiss', $report) }}" data-confirm-message="Dismiss this report and keep the content? It will no longer be marked as reported.">
         @csrf
         @method('PUT')
         <button class="px-5 py-2.5 bg-[#4caf50] text-white text-sm font-semibold rounded-md hover:bg-[#429b46] transition-colors" type="submit">Dismiss Report (No Action)</button>

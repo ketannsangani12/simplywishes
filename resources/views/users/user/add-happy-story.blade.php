@@ -14,6 +14,10 @@
 
 @section('title', $isEdit ? 'Edit Happy Story' : 'Tell Your Happy Story')
 
+@push('head')
+  <script src="/js/add-happy-story.js?v={{ @filemtime(public_path('js/add-happy-story.js')) }}" defer></script>
+@endpush
+
 @section('content')
 <main class="flex-1 bg-background-light dark:bg-background-dark">
       <section class="container mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
@@ -39,7 +43,7 @@
             </div>
           @endif
 
-          <form class="space-y-6" method="POST" action="{{ $isEdit ? route('happy.stories.update', $story->hs_id) : route('happy.stories.store') }}" enctype="multipart/form-data" id="happy-story-form">
+          <form class="space-y-6" method="POST" action="{{ $isEdit ? route('happy.stories.update', $story->hs_id) : route('happy.stories.store') }}" enctype="multipart/form-data" id="happy-story-form" @if($currentImageUrl) data-has-current-image @endif>
             @csrf
             @if($isEdit)
               @method('PUT')
@@ -134,45 +138,4 @@
         </div>
       </section>
     </main>
-<script>
-  document.addEventListener('DOMContentLoaded', function () {
-    const form = document.getElementById('happy-story-form');
-    if (!form) return;
-
-    const wishSelect = form.querySelector('[name="wish_id"]');
-    const imageInput = form.querySelector('[name="story_image_upload"]');
-    const errorWish = form.querySelector('[data-error-for="wish_id"]');
-    const errorImage = form.querySelector('[data-error-for="story_image_choice"]');
-
-    form.addEventListener('submit', function (event) {
-      let valid = true;
-      const selectedDefault = form.querySelector('[name="story_image_default"]:checked');
-      const hasUpload = !!(imageInput && imageInput.files && imageInput.files.length > 0);
-      const hasDefault = !!selectedDefault;
-      const removeImage = !!form.querySelector('[name="remove_image"]:checked');
-      const hasCurrentImage = {!! json_encode((bool) $currentImageUrl) !!};
-
-      if (!wishSelect || !wishSelect.value) {
-        valid = false;
-        if (errorWish) errorWish.classList.remove('hidden');
-      } else if (errorWish) {
-        errorWish.classList.add('hidden');
-      }
-
-      if (hasUpload && hasDefault) {
-        valid = false;
-        if (errorImage) errorImage.classList.remove('hidden');
-      } else if (!hasUpload && !hasDefault && (!hasCurrentImage || removeImage)) {
-        valid = false;
-        if (errorImage) errorImage.classList.remove('hidden');
-      } else if (errorImage) {
-        errorImage.classList.add('hidden');
-      }
-
-      if (!valid) {
-        event.preventDefault();
-      }
-    });
-  });
-</script>
 @endsection

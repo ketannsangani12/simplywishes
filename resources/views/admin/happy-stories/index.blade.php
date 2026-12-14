@@ -77,13 +77,13 @@
                 <form method="post" action="{{ route('admin.happy-stories.status', $story) }}">
                   @csrf
                   @method('PUT')
-                  <select class="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/60 px-2 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary" name="status" onchange="this.form.submit()">
+                  <select class="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/60 px-2 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary" name="status" data-submit-on-change>
                     <option value="1" @selected((int) $story->status === 1)>Active</option>
                     <option value="0" @selected((int) $story->status === 0)>Inactive</option>
                   </select>
                 </form>
                 <a class="px-3 py-1.5 bg-[#1f70c1] text-white text-xs font-semibold rounded-md hover:bg-[#185da0] transition-colors" href="{{ route('admin.happy-stories.edit', $story) }}">Edit</a>
-                <form method="post" action="{{ route('admin.happy-stories.destroy', $story) }}" onsubmit="return confirm('Delete happy story #{{ $story->hs_id }}? This will also remove its comments, likes, and activity. This cannot be undone.')">
+                <form method="post" action="{{ route('admin.happy-stories.destroy', $story) }}" data-confirm-message="Delete happy story #{{ $story->hs_id }}? This will also remove its comments, likes, and activity. This cannot be undone.">
                   @csrf
                   @method('DELETE')
                   <button class="px-3 py-1.5 bg-red-600 text-white text-xs font-semibold rounded-md hover:bg-red-700 transition-colors" type="submit">Delete</button>

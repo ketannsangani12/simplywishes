@@ -2,6 +2,10 @@
 
 @section('title', 'Simply Wishes - Update Profile')
 
+@push('head')
+  <script src="/js/update-profile.js?v={{ @filemtime(public_path('js/update-profile.js')) }}" defer></script>
+@endpush
+
 @section('content')
 @php
   $profileImage = $user?->profile_image
@@ -113,7 +117,7 @@
 
               <div class="space-y-2">
                 <label class="text-sm font-semibold text-text-light" for="state">State <span class="text-red-500">*</span></label>
-                <select id="state" name="state" disabled data-cities-url="{{ route('cities.by.state', ['state' => '__ID__']) }}"
+                <select id="state" name="state" disabled data-selected-id="{{ old('state', $selectedState?->id ?? '') }}" data-cities-url="{{ route('cities.by.state', ['state' => '__ID__']) }}"
                   class="w-full rounded-lg border border-gray-200 bg-white text-text-light px-4 py-3 focus:ring-2 focus:ring-primary focus:border-primary">
                   <option value="">--Select State--</option>
                 </select>
@@ -122,7 +126,7 @@
 
               <div class="space-y-2">
                 <label class="text-sm font-semibold text-text-light" for="city">City <span class="text-red-500">*</span></label>
-                <select id="city" name="city" disabled
+                <select id="city" name="city" disabled data-selected-id="{{ old('city', $selectedCity?->id ?? '') }}"
                   class="w-full rounded-lg border border-gray-200 bg-white text-text-light px-4 py-3 focus:ring-2 focus:ring-primary focus:border-primary">
                   <option value="">--Select City--</option>
                 </select>
@@ -247,7 +251,7 @@
   </section>
 </main>
 
-<div id="delete-account-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
+<div id="delete-account-modal" @if (session('open_delete_account') || $errors->getBag('deleteAccount')->has('delete_password')) data-open-on-load @endif class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
   <div class="w-full max-w-md rounded-2xl bg-white shadow-xl border border-gray-200">
     <form method="POST" action="{{ route('profile.destroy') }}" class="p-6 space-y-4">
       @csrf
@@ -280,166 +284,4 @@
     </form>
   </div>
 </div>
-
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const countrySelect = document.getElementById('country');
-    const stateSelect = document.getElementById('state');
-    const citySelect = document.getElementById('city');
-    const avatarInput = document.getElementById('avatar-input');
-    const profilePreview = document.getElementById('profile-preview');
-    const profilePlaceholder = document.getElementById('profile-placeholder');
-    const removeAvatar = document.getElementById('remove-avatar');
-    const defaultAvatarInputs = document.querySelectorAll('input[name="avatar-default"]');
-    const statesUrlTemplate = countrySelect.dataset.statesUrl;
-    const citiesUrlTemplate = stateSelect.dataset.citiesUrl;
-    let selectedStateId = @json((string) old('state', $selectedState?->id ?? ''));
-    let selectedCityId = @json((string) old('city', $selectedCity?->id ?? ''));
-
-    const showProfilePlaceholder = () => {
-      profilePreview?.classList.add('hidden');
-      profilePreview?.removeAttribute('src');
-      profilePlaceholder?.classList.remove('hidden');
-    };
-
-    const showProfileImage = (src) => {
-      if (!src) {
-        showProfilePlaceholder();
-        return;
-      }
-
-      profilePreview.src = src;
-      profilePreview.classList.remove('hidden');
-      profilePlaceholder?.classList.add('hidden');
-    };
-
-    const resetSelect = (select, placeholder) => {
-      select.innerHTML = `<option value="">${placeholder}</option>`;
-    };
-
-    const populate = (select, items, selectedId = '') => {
-      items.forEach((item) => {
-        const option = document.createElement('option');
-        option.value = item.id;
-        option.textContent = item.name;
-        if (String(item.id) === String(selectedId)) {
-          option.selected = true;
-        }
-        select.appendChild(option);
-      });
-    };
-
-    const loadStates = async (countryId) => {
-      resetSelect(stateSelect, '--Select State--');
-      resetSelect(citySelect, '--Select City--');
-      stateSelect.disabled = true;
-      citySelect.disabled = true;
-
-      if (!countryId) {
-        return;
-      }
-
-      const response = await fetch(statesUrlTemplate.replace('__ID__', countryId));
-      const states = await response.json();
-      populate(stateSelect, states, selectedStateId);
-      stateSelect.disabled = false;
-
-      if (selectedStateId) {
-        await loadCities(selectedStateId);
-      }
-    };
-
-    const loadCities = async (stateId) => {
-      resetSelect(citySelect, '--Select City--');
-      citySelect.disabled = true;
-
-      if (!stateId) {
-        return;
-      }
-
-      const response = await fetch(citiesUrlTemplate.replace('__ID__', stateId));
-      const cities = await response.json();
-      populate(citySelect, cities, selectedCityId);
-      citySelect.disabled = false;
-    };
-
-    countrySelect.addEventListener('change', (event) => {
-      selectedStateId = '';
-      selectedCityId = '';
-      loadStates(event.target.value);
-    });
-
-    stateSelect.addEventListener('change', (event) => {
-      selectedCityId = '';
-      loadCities(event.target.value);
-    });
-
-    avatarInput?.addEventListener('change', () => {
-      if (avatarInput.files && avatarInput.files[0]) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          showProfileImage(e.target.result);
-        };
-        reader.readAsDataURL(avatarInput.files[0]);
-        removeAvatar.checked = false;
-      }
-    });
-
-    removeAvatar?.addEventListener('change', () => {
-      if (removeAvatar.checked) {
-        showProfilePlaceholder();
-        avatarInput.value = '';
-        defaultAvatarInputs.forEach((input) => {
-          input.checked = false;
-        });
-      }
-    });
-
-    defaultAvatarInputs.forEach((input) => {
-      input.addEventListener('change', () => {
-        if (input.checked) {
-          showProfileImage(input.closest('label')?.querySelector('img')?.src);
-          removeAvatar.checked = false;
-          avatarInput.value = '';
-        }
-      });
-    });
-
-    if (countrySelect.value) {
-      loadStates(countrySelect.value);
-    }
-
-    const deleteModal = document.getElementById('delete-account-modal');
-    const openDeleteModal = document.getElementById('open-delete-account');
-    const cancelDeleteModal = document.getElementById('cancel-delete-account');
-    const deletePasswordInput = document.getElementById('delete-password');
-
-    const showDeleteModal = () => {
-      deleteModal?.classList.remove('hidden');
-      deleteModal?.classList.add('flex');
-      deletePasswordInput?.focus();
-    };
-
-    const hideDeleteModal = () => {
-      deleteModal?.classList.add('hidden');
-      deleteModal?.classList.remove('flex');
-      // Start fresh next time: drop the "incorrect password" error from the
-      // last failed attempt and the password typed for it.
-      document.getElementById('delete-password-error')?.remove();
-      if (deletePasswordInput) deletePasswordInput.value = '';
-    };
-
-    openDeleteModal?.addEventListener('click', showDeleteModal);
-    cancelDeleteModal?.addEventListener('click', hideDeleteModal);
-    deleteModal?.addEventListener('click', (event) => {
-      if (event.target === deleteModal) {
-        hideDeleteModal();
-      }
-    });
-
-    @if (session('open_delete_account') || $errors->getBag('deleteAccount')->has('delete_password'))
-      showDeleteModal();
-    @endif
-  });
-</script>
 @endsection

@@ -10,7 +10,7 @@
   </div>
   <form class="flex flex-wrap items-center gap-2" method="get" action="{{ route('admin.reports.index') }}">
     <input name="status" type="hidden" value="{{ $status }}" />
-    <select class="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/60 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary" name="type" onchange="this.form.submit()">
+    <select class="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/60 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary" name="type" data-submit-on-change>
       <option value="">All types</option>
       @foreach ($typeLabels as $value => $label)
         <option value="{{ $value }}" @selected($type === $value)>{{ $label }}</option>
@@ -89,13 +89,13 @@
                 <a class="px-3 py-1.5 bg-[#1f70c1] text-white text-xs font-semibold rounded-md hover:bg-[#185da0] transition-colors" href="{{ route('admin.reports.show', $report) }}">View</a>
                 @if ((int) $report->status === 0)
                   @if ($report->resolved['model'])
-                    <form method="post" action="{{ route('admin.reports.content.destroy', $report) }}" onsubmit="return confirm('Delete this {{ strtolower($report->resolved['label']) }} and all its related data? This cannot be undone.')">
+                    <form method="post" action="{{ route('admin.reports.content.destroy', $report) }}" data-confirm-message="Delete this {{ strtolower($report->resolved['label']) }} and all its related data? This cannot be undone.">
                       @csrf
                       @method('DELETE')
                       <button class="px-3 py-1.5 bg-red-600 text-white text-xs font-semibold rounded-md hover:bg-red-700 transition-colors" type="submit">Delete</button>
                     </form>
                   @endif
-                  <form method="post" action="{{ route('admin.reports.dismiss', $report) }}" onsubmit="return confirm('Dismiss this report and keep the content? It will no longer be marked as reported.')">
+                  <form method="post" action="{{ route('admin.reports.dismiss', $report) }}" data-confirm-message="Dismiss this report and keep the content? It will no longer be marked as reported.">
                     @csrf
                     @method('PUT')
                     <button class="px-3 py-1.5 bg-[#4caf50] text-white text-xs font-semibold rounded-md hover:bg-[#429b46] transition-colors" type="submit">Dismiss</button>

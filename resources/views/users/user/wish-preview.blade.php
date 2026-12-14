@@ -11,6 +11,10 @@
 @section('og_description', \Illuminate\Support\Str::limit(strip_tags((string) $wish->wish_description) ?: 'Help make this wish come true.', 200))
 @section('og_image', $ogImageUrl)
 
+@push('head')
+  <script src="/js/wish-preview.js?v={{ @filemtime(public_path('js/wish-preview.js')) }}" defer></script>
+@endpush
+
 @section('content')
 @php
   $source = (string) request()->query('source', '');
@@ -82,10 +86,10 @@
           <div class="rounded-xl border border-border-light dark:border-border-dark overflow-hidden bg-white dark:bg-surface-dark shadow-sm relative">
             <img alt="Wish image" class="w-full object-cover aspect-square" src="{{ $wish->imageUrl() ?: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=800&q=80' }}" />
             <div class="absolute top-3 right-3 flex items-center gap-2">
-              <button class="w-9 h-9 rounded-full bg-white/90 text-slate-700 shadow hover:bg-white hover:text-primary transition js-activity {{ in_array($wish->w_id, $favWishIds ?? [], true) ? 'ring-2 ring-primary/60 text-primary is-active' : '' }}" data-activity="fav" data-wish-id="{{ $wish->w_id }}" aria-label="Save wish" type="button">
+              <button class="w-9 h-9 rounded-full bg-white/90 text-slate-700 shadow hover:bg-white hover:text-primary transition js-activity {{ in_array($wish->w_id, $favWishIds ?? [], true) ? 'ring-2 ring-primary/60 text-primary is-active' : '' }}" data-activity-store-url="{{ route('activities.store') }}" data-activity-destroy-url="{{ route('activities.destroy') }}" data-activity="fav" data-wish-id="{{ $wish->w_id }}" aria-label="Save wish" type="button">
                 <span class="material-icons !text-base {{ in_array($wish->w_id, $favWishIds ?? [], true) ? 'text-yellow-400' : '' }}">{{ in_array($wish->w_id, $favWishIds ?? [], true) ? 'bookmark' : 'bookmark_border' }}</span>
               </button>
-              <button class="w-9 h-9 rounded-full bg-white/90 text-slate-700 shadow hover:bg-white hover:text-rose-500 transition js-activity {{ in_array($wish->w_id, $likeWishIds ?? [], true) ? 'ring-2 ring-rose-400/70 text-rose-500 is-active' : '' }}" data-activity="like" data-wish-id="{{ $wish->w_id }}" aria-label="Like wish" type="button">
+              <button class="w-9 h-9 rounded-full bg-white/90 text-slate-700 shadow hover:bg-white hover:text-rose-500 transition js-activity {{ in_array($wish->w_id, $likeWishIds ?? [], true) ? 'ring-2 ring-rose-400/70 text-rose-500 is-active' : '' }}" data-activity-store-url="{{ route('activities.store') }}" data-activity-destroy-url="{{ route('activities.destroy') }}" data-activity="like" data-wish-id="{{ $wish->w_id }}" aria-label="Like wish" type="button">
                 <span class="material-icons !text-base {{ in_array($wish->w_id, $likeWishIds ?? [], true) ? 'text-rose-500' : '' }}">{{ in_array($wish->w_id, $likeWishIds ?? [], true) ? 'favorite' : 'favorite_border' }}</span>
               </button>
               @if((int) ($wish->wished_by ?? 0) !== (int) auth()->id())
@@ -325,7 +329,7 @@
                     </div>
                     <p class="mt-2 whitespace-pre-line text-sm leading-6 text-text-light dark:text-text-dark">{{ $comment->comment }}</p>
                     @if((int) $comment->user_id === (int) auth()->id())
-                      <form id="wish-edit-{{ $comment->id }}" action="{{ route('wishes.comments.update', [$wish->w_id, $comment->id]) }}" method="POST" class="mt-4 hidden js-edit-form space-y-3 rounded-lg bg-slate-50 p-3">
+                      <form id="wish-edit-{{ $comment->id }}" action="{{ route('wishes.comments.update', [$wish->w_id, $comment->id]) }}" method="POST" class="mt-4 {{ old('edit_comment_id') == $comment->id ? '' : 'hidden' }} js-edit-form space-y-3 rounded-lg bg-slate-50 p-3">
                         @csrf
                         @method('PUT')
                         <textarea name="comment" rows="3" class="w-full rounded-lg border border-border-light bg-white px-4 py-3 text-sm text-text-light focus:border-primary focus:ring-2 focus:ring-primary/60">{{ old('edit_comment_id') == $comment->id ? old('comment') : $comment->comment }}</textarea>
@@ -359,7 +363,7 @@
                       </div>
                     </div>
 
-                    <form id="wish-reply-{{ $comment->id }}" action="{{ route('wishes.comments.store', $wish->w_id) }}" method="POST" class="mt-4 hidden js-reply-form space-y-3 rounded-lg bg-slate-50 p-3">
+                    <form id="wish-reply-{{ $comment->id }}" action="{{ route('wishes.comments.store', $wish->w_id) }}" method="POST" class="mt-4 {{ old('parent_id') == $comment->id ? '' : 'hidden' }} js-reply-form space-y-3 rounded-lg bg-slate-50 p-3">
                       @csrf
                       <input type="hidden" name="parent_id" value="{{ $comment->id }}" />
                       <textarea name="comment" rows="2" class="w-full rounded-lg border border-border-light bg-white px-4 py-3 text-sm text-text-light focus:border-primary focus:ring-2 focus:ring-primary/60" placeholder="Write a reply...">{{ old('parent_id') == $comment->id ? old('comment') : '' }}</textarea>
@@ -408,7 +412,7 @@
                               </div>
                               <p class="mt-2 whitespace-pre-line text-sm leading-6 text-text-light dark:text-text-dark">{{ $reply->comment }}</p>
                               @if((int) $reply->user_id === (int) auth()->id())
-                                <form id="wish-edit-{{ $reply->id }}" action="{{ route('wishes.comments.update', [$wish->w_id, $reply->id]) }}" method="POST" class="mt-3 hidden js-edit-form space-y-3 rounded-lg bg-slate-50 p-3">
+                                <form id="wish-edit-{{ $reply->id }}" action="{{ route('wishes.comments.update', [$wish->w_id, $reply->id]) }}" method="POST" class="mt-3 {{ old('edit_comment_id') == $reply->id ? '' : 'hidden' }} js-edit-form space-y-3 rounded-lg bg-slate-50 p-3">
                                   @csrf
                                   @method('PUT')
                                   <textarea name="comment" rows="3" class="w-full rounded-lg border border-border-light bg-white px-4 py-3 text-sm text-text-light focus:border-primary focus:ring-2 focus:ring-primary/60">{{ old('edit_comment_id') == $reply->id ? old('comment') : $reply->comment }}</textarea>
@@ -453,7 +457,7 @@
 </main>
 
 @if(!$isCreator && $isCurrent)
-  <div class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 js-grant-modal" aria-hidden="true">
+  <div class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 js-grant-modal" aria-hidden="true" @if($errors->has('non_financial_agreement')) data-open-on-load @endif>
     <div class="absolute inset-0 js-close-grant-modal"></div>
     <div class="relative w-full max-w-md rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-surface-dark shadow-xl">
       <form action="{{ route('wishes.grant', $wish->w_id) }}" method="POST" class="p-6 space-y-4">
@@ -505,224 +509,4 @@
     </div>
   </div>
 @endif
-
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-    document.querySelectorAll('.js-activity').forEach((button) => {
-      button.addEventListener('click', async () => {
-        const wishId = button.getAttribute('data-wish-id');
-        const type = button.getAttribute('data-activity');
-        if (!wishId || !type) return;
-        try {
-          const isActive = button.classList.contains('is-active');
-          const endpoint = isActive ? '{{ route('activities.destroy') }}' : '{{ route('activities.store') }}';
-          const method = isActive ? 'DELETE' : 'POST';
-          const res = await fetch(endpoint, {
-            method,
-            headers: {
-              'Content-Type': 'application/json',
-              'X-CSRF-TOKEN': token || '',
-              'Accept': 'application/json',
-            },
-            body: JSON.stringify({ wish_id: wishId, type }),
-          });
-          if (res.ok) {
-            const icon = button.querySelector('.material-icons');
-            if (type === 'fav') {
-              button.classList.toggle('is-active', !isActive);
-              button.classList.toggle('ring-2', !isActive);
-              button.classList.toggle('ring-primary/60', !isActive);
-              button.classList.toggle('text-primary', !isActive);
-              if (icon) {
-                icon.classList.toggle('text-yellow-400', !isActive);
-                icon.textContent = isActive ? 'bookmark_border' : 'bookmark';
-              }
-            }
-            if (type === 'like') {
-              button.classList.toggle('is-active', !isActive);
-              button.classList.toggle('ring-2', !isActive);
-              button.classList.toggle('ring-rose-400/70', !isActive);
-              button.classList.toggle('text-rose-500', !isActive);
-              if (icon) {
-                icon.classList.toggle('text-rose-500', !isActive);
-                icon.textContent = isActive ? 'favorite_border' : 'favorite';
-              }
-            }
-          }
-        } catch (e) {
-          // ignore client errors for now
-        }
-      });
-    });
-
-    const closeShareMenus = () => {
-      document.querySelectorAll('.share-menu').forEach((menu) => menu.classList.add('hidden'));
-    };
-
-    document.querySelectorAll('.js-share-btn').forEach((button) => {
-      button.addEventListener('click', (event) => {
-        event.stopPropagation();
-        const menu = button.parentElement?.querySelector('.share-menu');
-        if (!menu) return;
-        const isHidden = menu.classList.contains('hidden');
-        closeShareMenus();
-        if (isHidden) {
-          menu.classList.remove('hidden');
-        }
-      });
-    });
-
-    document.querySelectorAll('.share-menu [data-share-channel]').forEach((item) => {
-      item.addEventListener('click', async (event) => {
-        event.stopPropagation();
-        const channel = item.getAttribute('data-share-channel');
-        const wrapper = item.closest('.share-menu')?.parentElement;
-        const shareBtn = wrapper?.querySelector('.js-share-btn');
-        const wishId = shareBtn?.getAttribute('data-wish-id');
-        const wishTitle = shareBtn?.getAttribute('data-wish-title') || 'Wish';
-        if (!wishId) return;
-        const url = `${window.location.origin}/wishes/${wishId}`;
-        const encodedUrl = encodeURIComponent(url);
-        const encodedText = encodeURIComponent(`Check out this wish: ${wishTitle}`);
-
-        if (channel === 'facebook') {
-          window.SimplyShare.facebook(url);
-        } else if (channel === 'twitter') {
-          window.open(`https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedText}`, '_blank', 'noopener,noreferrer');
-        } else if (channel === 'instagram') {
-          try {
-            await navigator.clipboard.writeText(url);
-            alert('Link copied. Paste it in Instagram.');
-          } catch (e) {
-            window.prompt('Copy this link:', url);
-          }
-        }
-
-        closeShareMenus();
-      });
-    });
-
-    document.addEventListener('click', () => closeShareMenus());
-
-    const grantModal = document.querySelector('.js-grant-modal');
-    const openGrantModalButton = document.querySelector('.js-open-grant-modal');
-    const grantAgreement = document.querySelector('.js-grant-agreement');
-    const grantSubmit = document.querySelector('.js-grant-submit');
-
-    const toggleGrantSubmit = () => {
-      if (!grantAgreement || !grantSubmit) {
-        return;
-      }
-
-      grantSubmit.disabled = !grantAgreement.checked;
-    };
-
-    const closeGrantModal = () => {
-      if (!grantModal) {
-        return;
-      }
-
-      grantModal.classList.add('hidden');
-      grantModal.classList.remove('flex');
-      grantModal.setAttribute('aria-hidden', 'true');
-    };
-
-    const openGrantModal = () => {
-      if (!grantModal) {
-        return;
-      }
-
-      grantModal.classList.remove('hidden');
-      grantModal.classList.add('flex');
-      grantModal.setAttribute('aria-hidden', 'false');
-      toggleGrantSubmit();
-    };
-
-    openGrantModalButton?.addEventListener('click', openGrantModal);
-    grantAgreement?.addEventListener('change', toggleGrantSubmit);
-
-    document.querySelectorAll('.js-close-grant-modal').forEach((button) => {
-      button.addEventListener('click', closeGrantModal);
-    });
-
-    if (grantModal) {
-      document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') {
-          closeGrantModal();
-        }
-      });
-    }
-
-    @if($errors->has('non_financial_agreement'))
-      openGrantModal();
-    @endif
-
-    document.querySelectorAll('.js-reply-toggle').forEach((button) => {
-      button.addEventListener('click', () => {
-        const targetId = button.getAttribute('data-reply-target');
-        if (!targetId) {
-          return;
-        }
-
-        const target = document.getElementById(targetId);
-        if (!target) {
-          return;
-        }
-
-        target.classList.toggle('hidden');
-      });
-    });
-
-    document.querySelectorAll('.js-edit-toggle').forEach((button) => {
-      button.addEventListener('click', () => {
-        const targetId = button.getAttribute('data-edit-target');
-        if (!targetId) {
-          return;
-        }
-
-        const target = document.getElementById(targetId);
-        if (!target) {
-          return;
-        }
-
-        target.classList.toggle('hidden');
-      });
-    });
-
-    @if(old('parent_id'))
-      document.getElementById('wish-reply-{{ old('parent_id') }}')?.classList.remove('hidden');
-    @endif
-
-    @if(old('edit_comment_id'))
-      document.getElementById('wish-edit-{{ old('edit_comment_id') }}')?.classList.remove('hidden');
-    @endif
-
-    document.querySelectorAll('.js-comment-report-form').forEach((form) => {
-      form.addEventListener('submit', (event) => {
-        const confirmed = window.confirm("Are you sure you want to report this comment?\n\nReporting this comment will hide this and any other comments from this author as well as the author's profile from you and will trigger a full review by SimplyWishes.");
-
-        if (!confirmed) {
-          event.preventDefault();
-        }
-      });
-    });
-
-    document.querySelectorAll('.js-content-report-form').forEach((form) => {
-      form.addEventListener('submit', (event) => {
-        if (form.getAttribute('data-reported') === 'true') {
-          event.preventDefault();
-          return;
-        }
-
-        const label = form.getAttribute('data-report-label') || 'item';
-        const confirmed = window.confirm(`Are you sure you want to report this ${label}?\n\nReporting this ${label} will trigger a full review by SimplyWishes.`);
-
-        if (!confirmed) {
-          event.preventDefault();
-        }
-      });
-    });
-  });
-</script>
 @endsection
