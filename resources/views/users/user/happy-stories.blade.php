@@ -33,9 +33,11 @@
     <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div>
         <h1 class="text-3xl font-bold text-brand-blue-light dark:text-white">{{ $isMine ? 'My Happy Stories' : 'Happy Stories' }}</h1>
-        <p class="text-sm text-text-muted-light dark:text-text-muted-dark mt-1">
-          {{ $isMine ? 'Happy stories you have shared with the community.' : 'Stories from our community whose wishes have been granted.' }}
-        </p>
+        @unless ($isMine)
+          <p class="text-sm text-text-muted-light dark:text-text-muted-dark mt-1">
+            Stories from our community whose wishes have been granted.
+          </p>
+        @endunless
       </div>
       <div class="flex flex-col sm:flex-row gap-3 sm:items-center">
         <form class="flex items-center w-full sm:w-72" method="GET" action="{{ $isMine ? route('my.happy.stories') : route('happy.stories') }}">

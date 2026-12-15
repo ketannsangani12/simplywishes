@@ -237,7 +237,7 @@
             <div class="mb-4">
               <h2 class="text-lg font-semibold text-red-700">Delete account</h2>
               <p class="text-sm text-red-700/80">
-                This permanently deactivates your account and removes your personal information. You'll be logged out and won't be able to sign back in. Your existing wishes, donations, and posts will stay visible to others but will be shown from "Deleted User".
+                This permanently deactivates your account and removes your personal information. You'll be logged out and won't be able to sign back in. Your existing wishes, donations, and posts will be permanently removed from the website.
               </p>
             </div>
             <button type="button" id="open-delete-account" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-red-300 bg-white text-sm font-semibold text-red-700 hover:bg-red-100 transition-colors">

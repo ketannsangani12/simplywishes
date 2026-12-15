@@ -38,24 +38,29 @@ document.addEventListener('DOMContentLoaded', () => {
     if (uploadInput) {
       uploadInput.value = '';
     }
+    uploadPreview?.removeAttribute('src');
+    uploadWrapper?.classList.add('hidden');
     showError('wish-image', false);
   });
 
   if (uploadInput) {
     uploadInput.addEventListener('change', () => {
-      if (uploadInput.files && uploadInput.files.length > 0) {
-        clearSelected();
-        defaultInput.value = '';
-        showError('wish-image', false);
-        const file = uploadInput.files[0];
-        if (uploadPreview) {
-          const url = URL.createObjectURL(file);
-          uploadPreview.src = url;
-          uploadPreview.onload = () => URL.revokeObjectURL(url);
-        }
-        if (uploadWrapper) {
-          uploadWrapper.classList.remove('hidden');
-        }
+      uploadPreview?.removeAttribute('src');
+      uploadWrapper?.classList.add('hidden');
+      const file = uploadInput.files?.[0];
+      if (!file) return;
+
+      clearSelected();
+      defaultInput.value = '';
+      showError('wish-image', false);
+      if (!uploadPreview) return;
+
+      const reader = new FileReader();
+      reader.addEventListener('load', () => {
+        if (uploadInput.files?.[0] !== file) return;
+
+        uploadPreview.src = reader.result;
+        uploadWrapper?.classList.remove('hidden');
         state.scale = 1.2;
         state.x = 0;
         state.y = 0;
@@ -63,7 +68,8 @@ document.addEventListener('DOMContentLoaded', () => {
           zoomRange.value = '1.2';
         }
         applyTransform();
-      }
+      });
+      reader.readAsDataURL(file);
     });
   }
 

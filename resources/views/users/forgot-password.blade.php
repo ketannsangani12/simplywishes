@@ -74,14 +74,9 @@
                   @enderror
                   <div class="space-y-2">
                     <label class="block text-sm font-semibold text-text-light dark:text-text-dark" for="reset-email">Email <span class="text-red-500">*</span></label>
-                    <div class="relative">
-                      <span class="absolute inset-y-0 left-3 flex items-center text-text-muted-light dark:text-text-muted-dark">
-                        <span class="material-symbols-outlined text-lg">alternate_email</span>
-                      </span>
-                      <input id="reset-email" name="reset-email" type="email" required
-                        class="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-surface-dark text-text-light dark:text-text-dark pl-10 pr-4 py-3 focus:ring-2 focus:ring-primary focus:border-primary placeholder:text-text-muted-light dark:placeholder:text-text-muted-dark"
-                        placeholder="you@example.com" />
-                    </div>
+                    <input id="reset-email" name="reset-email" type="email" required
+                      class="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-surface-dark text-text-light dark:text-text-dark px-4 py-3 focus:ring-2 focus:ring-primary focus:border-primary placeholder:text-text-muted-light dark:placeholder:text-text-muted-dark"
+                      placeholder="you@example.com" />
                   </div>
 
                   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
